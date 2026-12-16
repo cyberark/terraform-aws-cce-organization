@@ -50,6 +50,7 @@ Secrets Hub provides centralized secrets management across cloud and on-premises
     organization_root_id    = "r-abcd"
     display_name            = "My Organization"
     secrets_manager_regions = ["us-east-1", "us-west-2", "eu-west-1"]
+    create_stores_enabled   = true
     ```
 
 2. Initialize Terraform:

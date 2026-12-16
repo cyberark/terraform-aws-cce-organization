@@ -24,7 +24,7 @@ provider "idsec" {
 
 module "cce_org" {
   source  = "cyberark/cce-organization/aws"
-  version = "0.6.1"
+  version = "0.7.0"
 
   # Organization configuration
   organization_id       = var.organization_id

@@ -103,6 +103,7 @@ module "cce_org" {
   secrets_hub = {
     enable                  = true
     secrets_manager_regions = ["us-east-1", "us-west-2", "eu-west-1"]
+    create_stores_enabled   = true
   }
 }
 ```
@@ -171,6 +172,7 @@ sia = {
 secrets_hub = {
   enable                  = true
   secrets_manager_regions = ["us-east-1", "us-west-2"]  # List of AWS regions where secrets can be created
+  create_stores_enabled   = true                        # Create all secret stores in an enabled state in Secrets Hub
 }
 ```
 
@@ -191,6 +193,7 @@ secrets_hub = {
 
 * `enable`: Set to `true` to enable Secrets Hub integration
 * `secrets_manager_regions`: List of AWS regions where Secrets Hub can create and manage secrets. Only secrets in these regions will be accessible to Secrets Hub.
+* `create_stores_enabled`: Create all secret stores in an enabled state in Secrets Hub. This setting also affects secret stores discovered after onboarding. Defaults to `false`: omit it and stores are created disabled; set it to `true` to create them enabled.
 
 **Important Notes**:
 * Secrets created by Secrets Hub are automatically tagged with `Sourced by CyberArk`
@@ -236,7 +239,7 @@ sca = {
 | `display_name` | Display name for the organization | `string` | No | `null` |
 | `sia` | SIA configuration | `object` | No | `{ enable = false }` |
 | `sca` | SCA configuration (includes optional `add_permissions_to_manage_cluster` for EKS and `enable_extended_cli_sessions` for the AWS CLI credentials extension) | `object` | No | `{ enable = false, sso_enable = false, sso_region = null, add_permissions_to_manage_cluster = false, enable_extended_cli_sessions = false }` |
-| `secrets_hub` | Secrets Hub configuration | `object` | No | `{ enable = false, secrets_manager_regions = [] }` |
+| `secrets_hub` | Secrets Hub configuration | `object` | No | `{ enable = false, secrets_manager_regions = [], create_stores_enabled = false }` |
 
 ### Service Configuration Objects
 
@@ -267,6 +270,7 @@ sca = {
 secrets_hub = {
   enable                  = bool           # Enable Secrets Hub
   secrets_manager_regions = list(string)   # List of AWS regions for secrets management (e.g., ["us-east-1", "us-west-2"])
+  create_stores_enabled   = bool           # Create all secret stores in an enabled state in Secrets Hub
 }
 ```
 

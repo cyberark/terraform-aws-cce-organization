@@ -55,7 +55,7 @@ locals {
 
     var.secrets_hub.enable ? [{
       service_name = "secrets_hub"
-      version      = "0.0.8"
+      version      = "0.0.9"
       resources = {
         "SecretsHubCustomerAccessRole" = module.secrets_hub[0].deployed_resources.main,
         "SecretsHubGlobalRole"         = data.idsec_cce_aws_tenant_service_details.get_tenant_data.services_details.secrets_hub.global_role_arn
@@ -158,6 +158,7 @@ resource "idsec_cce_aws_organization" "create_org" {
     var.secrets_hub.enable != false ? {
       secrets_hub = {
         "SecretsManagerRegions" = var.secrets_hub.secrets_manager_regions
+        "createStoresEnabled"   = var.secrets_hub.create_stores_enabled
       }
     } : {}
 

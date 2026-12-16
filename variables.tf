@@ -94,10 +94,12 @@ variable "secrets_hub" {
   type = object({
     enable                  = optional(bool, true)
     secrets_manager_regions = optional(list(string), null)
+    create_stores_enabled   = optional(bool, false)
   })
   default = {
     enable                  = false
     secrets_manager_regions = []
+    create_stores_enabled   = false
   }
   validation {
     condition     = var.secrets_hub.enable == false ? true : (var.secrets_hub.secrets_manager_regions != null && length(var.secrets_hub.secrets_manager_regions) > 0)

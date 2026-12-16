@@ -24,7 +24,7 @@ provider "idsec" {
 
 module "cce_org" {
   source  = "cyberark/cce-organization/aws"
-  version = "0.6.1"
+  version = "0.7.0"
 
   # Organization configuration
   organization_id       = var.organization_id
@@ -36,5 +36,6 @@ module "cce_org" {
   secrets_hub = {
     enable                  = true
     secrets_manager_regions = var.secrets_manager_regions
+    create_stores_enabled   = var.create_stores_enabled
   }
 }

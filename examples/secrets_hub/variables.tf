@@ -24,3 +24,9 @@ variable "secrets_manager_regions" {
   type        = list(string)
   default     = ["us-east-1", "us-west-2"]
 }
+
+variable "create_stores_enabled" {
+  description = "Create all secret stores in an enabled state in Secrets Hub. This setting also affects secret stores discovered after onboarding. Defaults to false."
+  type        = bool
+  default     = false
+}
