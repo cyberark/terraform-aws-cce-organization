@@ -25,3 +25,9 @@ variable "sca_sso_region" {
   default     = "us-east-1"
 }
 
+
+variable "cds_sso_region" {
+  description = "AWS region where the AWS IAM Identity Center's management account is deployed, for CDS."
+  type        = string
+  default     = "us-east-1"
+}

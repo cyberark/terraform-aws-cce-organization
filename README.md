@@ -13,13 +13,14 @@ This module automates the onboarding of your AWS organization's management accou
 * **Identity Security**: Federated access management through Secure Cloud Access (SCA)
 * **Privileged Access**: Just-in-time access to AWS resources with Secure Infrastructure Access (SIA)
 * **Secrets Management**: Centralized secrets synchronization with Secrets Hub
+* **Cloud Discovery**: Discovery of cloud service entitlements in AWS IAM Identity Center
 
 This module creates the necessary IAM roles and policies in your AWS management account and registers your organization with the selected services.
 
 ## Features
 
 * ✅ Automated AWS organization onboarding to CCE
-* ✅ Modular service enablement (CCE, SIA, SCA, Secrets Hub)
+* ✅ Modular service enablement
 * ✅ Cross-account IAM role creation with secure external ID patterns
 * ✅ Support for AWS IAM Identity Center (SSO) integration
 * ✅ Support for AWS Secrets Manager integration with Secrets Hub
@@ -40,6 +41,7 @@ Before using this module, ensure that you have the following information and req
    - Permissions to create and manage IAM roles and policies
    - Permissions to read AWS organization information
    - (Optional) Permissions to manage AWS IAM Identity Center for SCA SSO
+   - For Cloud Discovery, AWS IAM Identity Center must be enabled in the organization
    - AWS CLI or appropriate credentials configured for the management account
 
 3. **Terraform Requirements**
@@ -108,6 +110,25 @@ module "cce_org" {
 }
 ```
 
+### Cloud Discovery for cloud service entitlement analysis in AWS IAM Identity Center
+
+```hcl
+module "cce_org" {
+  source = "cyberark/cce-organization/aws"
+
+  organization_id       = "o-1234567890"
+  management_account_id = "123456789012"
+  organization_root_id  = "r-abcd"
+  display_name          = "My Organization"
+
+  # Enable Cloud Discovery
+  cds = {
+    enable     = true
+    sso_region = "us-east-1"
+  }
+}
+```
+
 See the [examples](./examples) directory for more detailed configurations.
 
 ## Examples
@@ -117,7 +138,7 @@ Four production-ready examples are provided:
 | Example | Description | Use Case |
 |---------|-------------|----------|
 | [basic](./examples/basic/) | SIA only | Initial onboarding with just-in-time privileged access |
-| [full\_services](./examples/full_services/) | SIA + SCA with SSO | Comprehensive security coverage |
+| [full\_services](./examples/full_services/) | SIA, SCA, and Cloud Discovery with IAM Identity Center | Comprehensive security coverage |
 | [common\_use\_case](./examples/common_use_case/) | SCA only | Typical enterprise deployment with cloud entitlements management |
 | [secrets\_hub](./examples/secrets_hub/) | Secrets Hub only | Centralized secrets management with AWS Secrets Manager |
 
@@ -229,6 +250,31 @@ sca = {
 * Centralized identity management
 * Integration with AWS IAM Identity Center
 
+### Cloud Discovery
+
+**Optional** - Enable Cloud Discovery (for discovery of cloud service entitlements) in AWS IAM Identity Center.
+
+```hcl
+cds = {
+  enable     = true
+  sso_region = "us-east-1"  # AWS region where the AWS IAM Identity Center's management account is deployed (required)
+}
+```
+
+**Resources Created**:
+
+* IAM role: `CDSMngRole-{management-account-id}-{tenant-id}` with policy `CDSMngPolicy-{management-account-id}-{tenant-id}`: read-only access to IAM Identity Center and the Identity Store
+* IAM role: `CDSMemRole-{management-account-id}-{tenant-id}` with policy `CDSMemPolicy-{management-account-id}-{tenant-id}`: read access to IAM policies (`iam:GetPolicy`, `iam:GetPolicyVersion`)
+
+**Use Cases**:
+
+* Discovery of cloud service entitlements that users and groups hold through AWS IAM Identity Center
+* Visibility of permission sets and policies, and the users and groups they are assigned to
+
+**Important Notes**:
+
+* `sso_region` is the AWS region where the AWS IAM Identity Center's management account is deployed. You can find it on the IAM Identity Center settings page.
+
 ## Inputs
 
 | Name | Description | Type | Required | Default |
@@ -240,6 +286,7 @@ sca = {
 | `sia` | SIA configuration | `object` | No | `{ enable = false }` |
 | `sca` | SCA configuration (includes optional `add_permissions_to_manage_cluster` for EKS and `enable_extended_cli_sessions` for the AWS CLI credentials extension) | `object` | No | `{ enable = false, sso_enable = false, sso_region = null, add_permissions_to_manage_cluster = false, enable_extended_cli_sessions = false }` |
 | `secrets_hub` | Secrets Hub configuration | `object` | No | `{ enable = false, secrets_manager_regions = [], create_stores_enabled = false }` |
+| `cds` | Cloud Discovery configuration | `object` | No | `{ enable = false, sso_region = null }` |
 
 ### Service Configuration Objects
 
@@ -274,6 +321,15 @@ secrets_hub = {
 }
 ```
 
+#### Cloud Discovery Configuration
+
+```hcl
+cds = {
+  enable     = bool    # Enable Cloud Discovery
+  sso_region = string  # AWS region where the AWS IAM Identity Center's management account is deployed (required if enable = true)
+}
+```
+
 ## Outputs
 
 | Name | Description |
@@ -283,6 +339,8 @@ secrets_hub = {
 | `dpa_role_arn` | The IAM role ARN created for Secure Infrastructure Access (SIA) - note: output name uses 'dpa' for backward compatibility |
 | `sca_role_arn` | The IAM role ARN created for Secure Cloud Access |
 | `secrets_hub_role_arn` | The IAM role ARN created for CyberArk Secrets Hub |
+| `cds_management_role_arn` | The IAM role ARN created for Cloud Discovery in the management account (read-only IAM Identity Center access) |
+| `cds_member_role_arn` | The IAM role ARN that Cloud Discovery uses to read IAM policies in the management account |
 
 ## Security Considerations
 
@@ -294,6 +352,7 @@ This module implements secure external ID patterns to prevent confused deputy at
 * **SIA**: `{tenant-id}`
 * **SCA**: `{tenant-id}-{account-id}`
 * **Secrets Hub**: `{tenant-id}-{account-id}`
+* **Cloud Discovery**: `{tenant-id}-{account-id}`
 
 External IDs are automatically generated and should not be shared publicly.
 
@@ -305,6 +364,7 @@ All IAM policies follow the principle of least privilege:
 * **SIA**: Read-only access to EC2 instances and regions
 * **SCA**: Role and SAML provider management
 * **Secrets Hub**: Permissions limited to creating, updating, and managing secrets in specified regions with required tags
+* **Cloud Discovery**: Read-only access to IAM Identity Center, the Identity Store and IAM policies
 
 ### Trust Relationships
 
@@ -322,7 +382,7 @@ All IAM roles use specific principal ARNs and conditional access:
 
 1. Create the CCE organization scanning role in the management account
 2. Register your organization with CCE
-3. Enable selected services (SIA, SCA) for the management account
+3. Enable the selected services for the management account
 4. Set up cross-account access for services
 
 ### Step 2: Deploy to Member Accounts
@@ -385,6 +445,10 @@ After deployment, verify:
 
 * **Solution**: Provide sso\_region when enabling SCA SSO integration
 
+**Issue**: "`sso_region` is required when cds `enable` is set to `true`"
+
+* **Solution**: Provide `cds.sso_region` (the AWS region where the AWS IAM Identity Center's management account is deployed) when enabling Cloud Discovery
+
 **Issue**: CCE role not created
 
 * **Solution**: This module must be deployed from the management account. If you're deploying from a member account, use the separate "add account" module instead.
@@ -433,6 +497,7 @@ This module includes the following sub-modules:
 * `modules/sia` - Secure Infrastructure Access
 * `modules/sca` - Secure Cloud Access
 * `modules/secrets_hub` - Secrets Hub integration
+* `modules/cds` - Cloud Discovery
 
 ## Documentation
 

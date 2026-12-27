@@ -24,7 +24,7 @@ provider "idsec" {
 
 module "cce_org" {
   source  = "cyberark/cce-organization/aws"
-  version = "0.7.0"
+  version = "0.8.0"
 
   # Organization configuration
   organization_id       = var.organization_id
@@ -43,6 +43,12 @@ module "cce_org" {
     enable     = true
     sso_enable = true
     sso_region = var.sca_sso_region
+  }
+
+  # Enable Cloud Discovery for AWS IAM Identity Center
+  cds = {
+    enable     = true
+    sso_region = var.cds_sso_region
   }
 }
 

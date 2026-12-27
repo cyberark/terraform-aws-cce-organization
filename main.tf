@@ -27,7 +27,7 @@ locals {
   tenant_id                  = data.idsec_cce_aws_tenant_service_details.get_tenant_data.tenant_id
   role_external_id           = "${local.deploy_prefix}-${local.tenant_id}"
   organization_display_name  = var.display_name == null ? var.organization_id : var.display_name
-  at_least_1_service_enabled = var.sca.enable || var.sia.enable || var.secrets_hub.enable
+  at_least_1_service_enabled = var.sca.enable || var.sia.enable || var.secrets_hub.enable || var.cds.enable
   sca_service_region         = var.sca.enable ? data.idsec_cce_aws_tenant_service_details.get_tenant_data.services_details.sca.service_region : null
 
   # Validation: Ensure this module is deployed from Management Account
@@ -61,6 +61,19 @@ locals {
         "SecretsHubGlobalRole"         = data.idsec_cce_aws_tenant_service_details.get_tenant_data.services_details.secrets_hub.global_role_arn
       }
 
+    }] : [],
+
+    var.cds.enable ? [{
+      service_name = "cds"
+      version      = "0.0.2"
+      resources = {
+        AWSAccountId                = local.account_id
+        CDSManagementAccountRoleArn = module.cds[0].deployed_resources.management
+        CDSMemberAccountRoleArn     = module.cds[0].deployed_resources.main
+        ManagementAccountIdIfInOrg  = var.management_account_id
+        cdsServiceRegion            = data.idsec_cce_aws_tenant_service_details.get_tenant_data.services_details.cds.service_region
+        ssoRegion                   = var.cds.sso_region
+      }
     }] : []
   ])
 }
@@ -124,12 +137,22 @@ module "sca" {
   count                             = var.sca.enable ? 1 : 0
 }
 
+module "cds" {
+  source                 = "./modules/cds"
+  cds_service_account_id = data.idsec_cce_aws_tenant_service_details.get_tenant_data.services_details.cds.service_account_id
+  tenant_id              = local.tenant_id
+  management_account_id  = var.management_account_id
+  create_management_role = true
+  count                  = var.cds.enable ? 1 : 0
+}
+
 # Wait 10 seconds after all modules complete to allow asynchronous processes to finish
 resource "time_sleep" "wait_for_modules" {
   depends_on = [
     module.cce,
     module.sia,
-    module.sca
+    module.sca,
+    module.cds
   ]
 
   create_duration = "10s"
@@ -159,6 +182,12 @@ resource "idsec_cce_aws_organization" "create_org" {
       secrets_hub = {
         "SecretsManagerRegions" = var.secrets_hub.secrets_manager_regions
         "createStoresEnabled"   = var.secrets_hub.create_stores_enabled
+      }
+    } : {},
+    # CDS parameters
+    var.cds.enable ? {
+      cds = {
+        ssoRegion = var.cds.sso_region
       }
     } : {}
 

@@ -106,3 +106,20 @@ variable "secrets_hub" {
     error_message = "secrets_manager_regions must not be empty when secrets_hub enable is set to true."
   }
 }
+
+variable "cds" {
+  description = "CDS configuration. sso_region is the AWS region where the AWS IAM Identity Center's management account is deployed."
+  type = object({
+    enable     = optional(bool, true)
+    sso_region = optional(string, null)
+  })
+  default = {
+    enable     = false
+    sso_region = null
+  }
+
+  validation {
+    condition     = var.cds.enable == false ? true : var.cds.sso_region != null
+    error_message = "`sso_region` is required when cds `enable` is set to `true`."
+  }
+}

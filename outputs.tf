@@ -23,3 +23,13 @@ output "secrets_hub_role_arn" {
   value       = try(module.secrets_hub[0].deployed_resources.main, null)
 }
 
+output "cds_management_role_arn" {
+  description = "IAM role ARN for CDS in the management account (read-only IAM Identity Center access)"
+  value       = try(module.cds[0].deployed_resources.management, null)
+}
+
+output "cds_member_role_arn" {
+  description = "IAM role ARN that CDS uses to read IAM policies in the management account"
+  value       = try(module.cds[0].deployed_resources.main, null)
+}
+

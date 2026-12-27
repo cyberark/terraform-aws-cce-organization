@@ -13,3 +13,12 @@ output "sca_role_arn" {
   value       = module.cce_org.sca_role_arn
 }
 
+output "cds_management_role_arn" {
+  description = "IAM role ARN for CDS in the management account (read-only IAM Identity Center access)"
+  value       = module.cce_org.cds_management_role_arn
+}
+
+output "cds_member_role_arn" {
+  description = "IAM role ARN that CDS uses to read IAM policies in the management account"
+  value       = module.cce_org.cds_member_role_arn
+}

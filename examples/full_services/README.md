@@ -7,14 +7,15 @@ This example demonstrates how to enable all CyberArk services for comprehensive 
 * Onboards your AWS organization to CCE
 * Enables **Secure Infrastructure Access (SIA)** for just-in-time access to EC2 instances
 * Enables **Secure Cloud Access (SCA)** with AWS IAM Identity Center integration
+* Enables **Cloud Discovery** (for discovery of cloud service entitlements) in AWS IAM Identity Center
 
 ## Prerequisites
 
 * AWS management account credentials
-* CyberArk tenant with all services enabled (CCE, SIA, SCA)
+* CyberArk tenant with all services enabled
 * Terraform >= 1.8.5
 * CyberArk `idsec` provider configured
-* AWS IAM Identity Center configured (for SCA SSO integration)
+* AWS IAM Identity Center configured (for SCA SSO integration and Cloud Discovery)
 
 ## Services Configured
 
@@ -33,6 +34,11 @@ Automatically enabled - provides organization scanning and account discovery.
 * Creates IAM role for SAML provider and role management
 * **SSO Integration**: Enabled with AWS IAM Identity Center
 * Enables federated access with CyberArk Identity management
+
+### Cloud Discovery
+
+* Creates a read-only IAM role for AWS IAM Identity Center and a role that reads IAM policies
+* `cds_sso_region` is the AWS region where the AWS IAM Identity Center's management account is deployed
 
 ## Usage
 
@@ -70,6 +76,7 @@ Automatically enabled - provides organization scanning and account discovery.
 * **CCE**: IAM role in management account for organization scanning
 * **SIA**: IAM role for EC2 instance discovery and access
 * **SCA**: IAM role `SCARole-{account-id}-{tenant-id}`, policy `SCAPolicy-{account-id}-{tenant-id}`; `SCAPermissionsPolicy-{account-id}-{tenant-id}` when `sso_enable = false`, `SCASSOPermissionsPolicy-{account-id}-{tenant-id}` when `sso_enable = true`
+* **Cloud Discovery**: IAM roles `CDSMngRole-{management-account-id}-{tenant-id}` and `CDSMemRole-{management-account-id}-{tenant-id}`, with policies `CDSMngPolicy-{management-account-id}-{tenant-id}` and `CDSMemPolicy-{management-account-id}-{tenant-id}`
 
 ### In CCE
 
@@ -83,6 +90,8 @@ This example outputs all IAM role ARNs created by the module:
 * `cce_scan_role_arn`: IAM role ARN for CCE organization scanning
 * `dpa_role_arn`: IAM role ARN for Secure Infrastructure Access (SIA) - note: output name uses 'dpa' for backward compatibility
 * `sca_role_arn`: IAM role ARN for Secure Cloud Access
+* `cds_management_role_arn`: IAM role ARN for Cloud Discovery in the management account (read-only IAM Identity Center access)
+* `cds_member_role_arn`: IAM role ARN that Cloud Discovery uses to read IAM policies in the management account
 
 ## IAM Identity Center Delegated Administrator
 
